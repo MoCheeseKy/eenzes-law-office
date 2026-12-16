@@ -1,7 +1,8 @@
-import { gsap, ScrollTrigger, useGSAP } from "@/lib/motion"
+import { gsap, ScrollTrigger, useAnchorScroll, useGSAP } from "@/lib/motion"
 import { About } from "@/components/site/About"
 import { CallToAction } from "@/components/site/CallToAction"
 import { Clients } from "@/components/site/Clients"
+import { Contact } from "@/components/site/Contact"
 import { Expertise } from "@/components/site/Expertise"
 import { Footer } from "@/components/site/Footer"
 import { Hero } from "@/components/site/Hero"
@@ -11,6 +12,8 @@ import { TopBar } from "@/components/site/TopBar"
 import { Vision } from "@/components/site/Vision"
 
 export default function App() {
+  useAnchorScroll()
+
   useGSAP(() => {
     // Lazy images and web fonts change section offsets after first paint.
     const refresh = () => ScrollTrigger.refresh()
@@ -44,9 +47,10 @@ export default function App() {
         <Expertise />
         <Clients />
         <Team />
-        {/* Hidden for now — re-add <Insights /> and <Contact /> (and their
-            imports) to bring the articles and the contact form back. */}
+        {/* Insights is hidden until the firm has real articles — re-add
+            <Insights /> (and its import) to bring it back. */}
         <CallToAction />
+        <Contact />
       </main>
       <Footer />
     </div>

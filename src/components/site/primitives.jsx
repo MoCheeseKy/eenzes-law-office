@@ -13,7 +13,7 @@ export function Eyebrow({ index, children, tone = "dark", className, ...props })
       <span
         className={cn(
           "eyebrow",
-          isDark ? "text-navy/55" : "text-white/55",
+          isDark ? "text-navy/70" : "text-white/65",
         )}
       >
         {index ? `${index} — ` : null}

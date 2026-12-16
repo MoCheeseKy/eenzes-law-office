@@ -4,7 +4,7 @@ import { firm } from "@/lib/site-content"
 export function TopBar() {
   return (
     <div className="hidden w-full bg-navy-deep text-white/65 md:block">
-      <div className="container-page flex h-9 items-center justify-between text-[11px]">
+      <div className="container-page flex h-9 items-center justify-between text-[12.5px]">
         <a
           href={firm.whatsappUrl}
           target="_blank"

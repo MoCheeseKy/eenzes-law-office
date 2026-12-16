@@ -1,5 +1,5 @@
 import { useRef } from "react"
-import { gsap, MOTION_OK, SplitText, useGSAP, useReveal } from "@/lib/motion"
+import { gsap, SplitText, useGSAP, useReveal } from "@/lib/motion"
 import { vision } from "@/lib/site-content"
 
 export function Vision() {
@@ -13,7 +13,8 @@ export function Vision() {
     () => {
       const mm = gsap.matchMedia()
 
-      mm.add(MOTION_OK, () => {
+      // Opacity only, so it also runs for visitors with reduced motion.
+      mm.add("all", () => {
         const split = SplitText.create(quote.current, {
           type: "words",
           autoSplit: true,
@@ -63,7 +64,7 @@ export function Vision() {
             className="mt-10 flex items-center justify-center gap-4"
           >
             <span aria-hidden className="h-px w-10 bg-navy/25" />
-            <span className="eyebrow text-navy/45">{vision.caption}</span>
+            <span className="eyebrow text-navy/70">{vision.caption}</span>
             <span aria-hidden className="h-px w-10 bg-navy/25" />
           </figcaption>
         </figure>

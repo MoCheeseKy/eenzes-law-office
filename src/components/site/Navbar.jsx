@@ -9,7 +9,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
-import { gsap, MOTION_OK, useGSAP } from "@/lib/motion"
+import { gsap, useGSAP } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 import { firm, navLinks } from "@/lib/site-content"
 
@@ -30,7 +30,8 @@ export function Navbar() {
     () => {
       const mm = gsap.matchMedia()
 
-      mm.add(MOTION_OK, () => {
+      // Follows the visitor's own scrolling, so it runs with reduced motion too.
+      mm.add("all", () => {
         const tween = gsap.fromTo(
           progress.current,
           { scaleX: 0 },
@@ -85,7 +86,7 @@ export function Navbar() {
             <li key={link.label}>
               <a
                 href={link.href}
-                className="relative text-[13px] text-white/70 transition-colors hover:text-white after:absolute after:-bottom-1.5 after:left-0 after:h-px after:w-0 after:bg-white/70 after:transition-all hover:after:w-full"
+                className="relative text-[14px] text-white/70 transition-colors hover:text-white after:absolute after:-bottom-1.5 after:left-0 after:h-px after:w-0 after:bg-white/70 after:transition-all hover:after:w-full"
               >
                 {link.label}
               </a>
@@ -96,7 +97,7 @@ export function Navbar() {
         <div className="flex items-center gap-3">
           <Button
             asChild
-            className="hidden h-10 rounded-none bg-white px-5 text-[12px] font-medium tracking-wide text-navy hover:bg-white/90 sm:inline-flex"
+            className="hidden h-10 rounded-none bg-white px-5 text-[13px] font-medium tracking-wide text-navy hover:bg-white/90 sm:inline-flex"
           >
             <a href="#contact">Book a consultation</a>
           </Button>
@@ -137,7 +138,7 @@ export function Navbar() {
                 <SheetClose asChild>
                   <Button
                     asChild
-                    className="h-11 w-full rounded-none bg-white text-[12px] font-medium tracking-wide text-navy hover:bg-white/90"
+                    className="h-11 w-full rounded-none bg-white text-[13.5px] font-medium tracking-wide text-navy hover:bg-white/90"
                   >
                     <a href="#contact">Book a consultation</a>
                   </Button>

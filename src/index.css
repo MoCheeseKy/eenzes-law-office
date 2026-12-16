@@ -92,9 +92,8 @@
         @apply border-border outline-ring/50;
     }
 
-    html {
-        scroll-behavior: smooth;
-    }
+    /* No CSS smooth scrolling: in-page links are animated by useAnchorScroll
+       (GSAP), and the two together make the scroll stutter. */
 
     body {
         @apply bg-background text-foreground font-sans antialiased;
@@ -121,7 +120,7 @@
 
 /* Small tracked-out label used above every section heading */
 @utility eyebrow {
-    font-size: 0.625rem;
+    font-size: 0.6875rem;
     font-weight: 500;
     letter-spacing: 0.22em;
     text-transform: uppercase;
@@ -132,4 +131,10 @@
     font-weight: 500;
     letter-spacing: -0.015em;
     line-height: 1.12;
+}
+
+/* Team spotlight: timer bar that moves to the next lawyer when it fills. */
+@keyframes team-progress {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
 }

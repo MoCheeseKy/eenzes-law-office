@@ -12,13 +12,13 @@ export const firm = {
   email: "eenzeslawoffice@gmail.com",
   instagram: "@eenzeslawoffice",
   instagramUrl: "https://instagram.com/eenzeslawoffice",
-  phonePrimary: "0813 5517 2602", // verify
-  phoneSecondary: "0813 6150 7370", // verify
-  whatsapp: "6281355172602", // verify
-  whatsappUrl: "https://wa.me/6281355172602", // verify
+  phonePrimary: "0813 1507 3922",
+  phoneSecondary: "0813 6160 7270",
+  whatsapp: "6281315073922",
+  whatsappUrl: "https://wa.me/6281315073922",
   address: {
-    street: "Jl. Gal. Abdul Haris Nasution No. 51 Lk. 2, Kel. Baiktua,", // verify
-    city: "Kec. Medan Denai, Kota Medan",
+    street: "Jl. Sei Mencirim No. 51, Lt. 2, Kel. Babura,",
+    city: "Kec. Medan Baru, Kota Medan",
     short: "Kota Medan, Sumatera Utara",
   },
 }
@@ -80,6 +80,9 @@ export const about = {
     },
   ],
   cta: "Request our firm profile",
+  // Opens WhatsApp with this message; the office replies with the PDF.
+  // Swap for a direct PDF link once an up-to-date profile is approved.
+  ctaMessage: "Hello Eenzes Law Office, I would like to request your firm profile.",
 }
 
 export const vision = {
@@ -162,19 +165,18 @@ export const clients = {
     { text: " in us." },
   ],
   cta: "Work with us",
-  // verify — company names read from the mockup
   list: [
-    "PT Star Hosanam International",
+    "PT Siar Haramain International",
     "PT CTCI International Indonesia",
     "PT Alpine Biofuels Commodities",
-    "PT Bagah Besuang Cemerlang",
-    "PT Perto Kamaru",
+    "PT Bugak Brawang Cemerlang",
+    "PT Patria Kamou",
     "PT Bumi Sawit Oils",
-    "PT Zhongya Hua Qiang",
-    "PT Nevilonda Reka Racang",
+    "PT Zhongyu Hua Qiang",
+    "PT Yorokonde Reka Ruang",
     "PT Medan Industri Cemerlang",
-    "PT Susanton Terbang Mendunia",
-    "PT Global Chandra Berutu",
+    "PT Sunatman Terbang Mendunia",
+    "PT Global Chandra Bersatu",
   ],
 }
 
@@ -341,7 +343,7 @@ export const consultation = {
 
 export const contact = {
   eyebrow: "Contact",
-  index: "06",
+  index: "05", // "06" again if Insights comes back
   heading: [
     { text: "We would be glad" },
     { text: "to ", newLine: true },
@@ -349,8 +351,12 @@ export const contact = {
   ],
   form: {
     title: "Request a consultation",
-    subtitle: "All information is treated in strict confidence.",
-    submit: "Prepare my request",
+    subtitle:
+      "Your request opens in WhatsApp, ready to send to our office. All information is treated in strict confidence.",
+    submit: "Send via WhatsApp",
+    opened:
+      "WhatsApp has opened with your request. Press Send in WhatsApp to deliver it to our office.",
+    reopen: "Open WhatsApp again",
   },
   concerns: [
     "Corporate & commercial",

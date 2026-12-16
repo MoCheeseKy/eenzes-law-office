@@ -2,7 +2,7 @@ import { useRef } from "react"
 import { ArrowRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Eyebrow } from "@/components/site/primitives"
-import { countUp, EASE, gsap, MOTION_OK, SplitText, useGSAP } from "@/lib/motion"
+import { countUp, EASE, gsap, MOTION_OK, MOTION_REDUCED, SplitText, useGSAP } from "@/lib/motion"
 import { hero, stats } from "@/lib/site-content"
 
 export function Hero() {
@@ -13,41 +13,36 @@ export function Hero() {
     () => {
       const mm = gsap.matchMedia()
 
-      mm.add(MOTION_OK, () => {
+      // Full intro with movement; with "reduce motion" on (Windows turns it on
+      // when animation effects are off) the same sequence plays as plain fades.
+      mm.add({ full: MOTION_OK, reduced: MOTION_REDUCED }, (context) => {
+        const move = context.conditions.full
         const q = gsap.utils.selector(scope)
 
-        gsap.set(q("[data-hero-fade], [data-hero-stat]"), { opacity: 0, y: 24 })
-        gsap.set(q("[data-eyebrow-rule]"), {
-          scaleX: 0,
-          transformOrigin: "left center",
-        })
+        gsap.set(q("[data-hero-fade], [data-hero-stat]"), { opacity: 0, y: move ? 24 : 0 })
+        gsap.set(q("[data-eyebrow-rule]"), move
+          ? { scaleX: 0, transformOrigin: "left center" }
+          : { opacity: 0 })
 
-        const tl = gsap.timeline({ defaults: { ease: EASE } })
+        const tl = gsap.timeline({ defaults: { ease: move ? EASE : "power1.out" } })
 
-        tl.from(q("[data-hero-image]"), {
-          opacity: 0,
-          scale: 1.12,
-          xPercent: 4,
-          duration: 2,
-          ease: "power2.out",
-        })
-          .to(q("[data-eyebrow-rule]"), { scaleX: 1, duration: 0.7 }, 0.15)
+        tl.from(q("[data-hero-image]"), move
+          ? { opacity: 0, scale: 1.12, xPercent: 4, duration: 2, ease: "power2.out" }
+          : { opacity: 0, duration: 1.6 })
+          .to(q("[data-eyebrow-rule]"), move ? { scaleX: 1, duration: 0.7 } : { opacity: 1, duration: 0.7 }, 0.15)
           .to(q("[data-hero-eyebrow]"), { opacity: 1, y: 0, duration: 0.7 }, 0.25)
 
-        // Headline reveals line by line from behind a mask. The tween stays
-        // standalone so SplitText can revert just it when it re-splits.
+        // Headline reveals line by line — rising from behind a mask, or fading
+        // in with reduced motion. The tween stays standalone so SplitText can
+        // revert just it when it re-splits.
         const split = SplitText.create(headline.current, {
           type: "lines",
-          mask: "lines",
+          mask: move ? "lines" : undefined,
           autoSplit: true,
           onSplit: (self) =>
-            gsap.from(self.lines, {
-              yPercent: 110,
-              duration: 1.1,
-              stagger: 0.11,
-              delay: 0.35,
-              ease: "power4.out",
-            }),
+            gsap.from(self.lines, move
+              ? { yPercent: 110, duration: 1.1, stagger: 0.11, delay: 0.35, ease: "power4.out" }
+              : { opacity: 0, duration: 0.9, stagger: 0.15, delay: 0.35, ease: "power1.out" }),
         })
 
         tl.to(
@@ -66,22 +61,24 @@ export function Hero() {
           if (tween) tl.add(tween, 1.1 + i * 0.09)
         })
 
-        // The statue drifts while the hero scrolls away.
-        const parallax = gsap.to(q("[data-hero-image]"), {
-          yPercent: 9,
-          ease: "none",
-          scrollTrigger: {
-            trigger: scope.current,
-            start: "top top",
-            end: "bottom top",
-            scrub: true,
-          },
-        })
+        // The statue drifts while the hero scrolls away (not with reduced motion).
+        const parallax = move
+          ? gsap.to(q("[data-hero-image]"), {
+              yPercent: 9,
+              ease: "none",
+              scrollTrigger: {
+                trigger: scope.current,
+                start: "top top",
+                end: "bottom top",
+                scrub: true,
+              },
+            })
+          : null
 
         return () => {
           tl.kill()
           split.revert()
-          parallax.scrollTrigger?.kill()
+          parallax?.scrollTrigger?.kill()
         }
       })
 
@@ -98,8 +95,9 @@ export function Hero() {
       // contact strip, so strip + nav + hero fill exactly one screen.
       className="relative -mt-20 flex min-h-svh flex-col overflow-hidden bg-navy pt-20 md:min-h-[calc(100svh-var(--topbar-h))]"
     >
-      {/* Lady Justice */}
-      <div className="pointer-events-none absolute inset-y-0 right-0 w-full select-none lg:w-[62%]">
+      {/* Lady Justice — clipped so the slightly enlarged photo (scale-105) can't
+          poke out past the dark gradient and cut through the headline. */}
+      <div className="pointer-events-none absolute inset-y-0 right-0 w-full overflow-hidden select-none lg:w-[62%]">
         <img
           src="/Hero-Patung-Lady-Justice.png"
           alt=""
@@ -134,7 +132,7 @@ export function Hero() {
           <p
             data-hero-body
             data-hero-fade
-            className="mt-5 max-w-xl text-[13px] leading-relaxed font-light text-white/65 sm:mt-7 sm:text-[13.5px]"
+            className="mt-5 max-w-xl text-[16px] leading-relaxed font-normal text-white/65 sm:mt-7 sm:text-[17px]"
           >
             {hero.body}
           </p>
@@ -146,7 +144,7 @@ export function Hero() {
           >
             <Button
               asChild
-              className="group h-12 rounded-none bg-white px-6 text-[12.5px] font-medium tracking-wide text-navy transition-transform hover:-translate-y-0.5 hover:bg-white/90"
+              className="group h-12 rounded-none bg-white px-6 text-[13.5px] font-medium tracking-wide text-navy transition-transform hover:-translate-y-0.5 hover:bg-white/90"
             >
               <a href="#contact">
                 {hero.primaryCta}
@@ -156,7 +154,7 @@ export function Hero() {
             <Button
               asChild
               variant="outline"
-              className="h-12 rounded-none border-white/25 bg-transparent px-6 text-[12.5px] font-medium tracking-wide text-white transition-transform hover:-translate-y-0.5 hover:bg-white/10 hover:text-white"
+              className="h-12 rounded-none border-white/25 bg-transparent px-6 text-[13.5px] font-medium tracking-wide text-white transition-transform hover:-translate-y-0.5 hover:bg-white/10 hover:text-white"
             >
               <a href="#expertise">{hero.secondaryCta}</a>
             </Button>
@@ -184,7 +182,7 @@ export function Hero() {
                 >
                   {stat.value}
                 </span>
-                <span className="eyebrow mt-2 block text-white/45 sm:mt-3">
+                <span className="eyebrow mt-2 block text-white/65 sm:mt-3">
                   {stat.label}
                 </span>
               </dd>

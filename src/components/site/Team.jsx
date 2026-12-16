@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
@@ -10,42 +10,108 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { Display, Eyebrow } from "@/components/site/primitives"
-import { EASE, gsap, MOTION_OK, useGSAP, useReveal } from "@/lib/motion"
+import { gsap, MOTION_OK, MOTION_REDUCED, useGSAP, useReveal } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 import { team } from "@/lib/site-content"
 
 const allMembers = team.groups.flatMap((group) => group.members)
 
+/** Seconds each lawyer stays in the spotlight before the next one is shown. */
+const STEP_SECONDS = 10
+
 export function Team() {
   const scope = useRef(null)
   const portrait = useRef(null)
+  const previousPortrait = useRef(null)
+  const caption = useRef(null)
   const profile = useRef(null)
-  const [activeId, setActiveId] = useState(allMembers[0].id)
+  // The lawyer on show and the one just before, so the photos can crossfade.
+  const [shown, setShown] = useState({ id: allMembers[0].id, previousId: null })
+  const activeId = shown.id
+  const select = (id) =>
+    setShown((s) => (s.id === id ? s : { id, previousId: s.id }))
+  const preloaded = useRef(false)
+
+  // Auto-rotation pauses while the visitor is using the section.
+  const [hovering, setHovering] = useState(false)
+  const [keyboardFocus, setKeyboardFocus] = useState(false)
+  const [dialogOpen, setDialogOpen] = useState(false)
+  const [inView, setInView] = useState(false)
+  const [tabVisible, setTabVisible] = useState(true)
 
   useReveal(scope)
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setInView(entry.isIntersecting)
+        // Load every portrait once the section is near, so swaps never wait on the network.
+        if (entry.isIntersecting && !preloaded.current) {
+          preloaded.current = true
+          allMembers.forEach((member) => {
+            new Image().src = member.photo
+          })
+        }
+      },
+      { rootMargin: "-25% 0px -25% 0px" },
+    )
+    observer.observe(scope.current)
+
+    const onVisibility = () => setTabVisible(!document.hidden)
+    document.addEventListener("visibilitychange", onVisibility)
+
+    return () => {
+      observer.disconnect()
+      document.removeEventListener("visibilitychange", onVisibility)
+    }
+  }, [])
+
+  // Rotation runs even with "reduce motion" on (Windows turns that on when
+  // animation effects are off): swapping the lawyer every 10 s is a timed
+  // content change, and the crossfade itself is already skipped for those users.
+  const running = inView && tabVisible && !hovering && !keyboardFocus && !dialogOpen
+
+  const showNext = () => {
+    const i = allMembers.findIndex((member) => member.id === activeId)
+    select(allMembers[(i + 1) % allMembers.length].id)
+  }
 
   const active = useMemo(
     () => allMembers.find((member) => member.id === activeId) ?? allMembers[0],
     [activeId],
   )
+  const previous = allMembers.find((member) => member.id === shown.previousId)
 
-  // Crossfade the portrait and profile whenever a different lawyer is picked.
+  // Crossfade old photo → new photo, then ease the caption and profile text in.
   useGSAP(
     () => {
+      if (!shown.previousId) return // first render: the section reveal handles it
       const mm = gsap.matchMedia()
 
-      mm.add(MOTION_OK, () => {
+      mm.add({ full: MOTION_OK, reduced: MOTION_REDUCED }, (context) => {
+        const move = context.conditions.full
+        // The portraits are cut-outs, so the old one leaves before the new one
+        // settles in — overlapping them fully would show two faces at once.
         const tl = gsap.timeline()
-        tl.fromTo(
-          portrait.current,
-          { opacity: 0, scale: 1.04 },
-          { opacity: 1, scale: 1, duration: 0.7, ease: EASE },
-        ).fromTo(
-          profile.current,
-          { opacity: 0, y: 14 },
-          { opacity: 1, y: 0, duration: 0.5, ease: EASE },
-          0.1,
-        )
+        tl.fromTo(previousPortrait.current, { opacity: 1 }, { opacity: 0, duration: 0.45, ease: "power1.in" })
+          .fromTo(
+            portrait.current,
+            { opacity: 0, scale: move ? 1.035 : 1 },
+            { opacity: 1, scale: 1, duration: 0.9, ease: "power2.out" },
+            0.3,
+          )
+          .fromTo(
+            caption.current,
+            { opacity: 0, y: move ? 8 : 0 },
+            { opacity: 1, y: 0, duration: 0.7, ease: "power2.out" },
+            0.35,
+          )
+          .fromTo(
+            profile.current,
+            { opacity: 0, y: move ? 8 : 0 },
+            { opacity: 1, y: 0, duration: 0.7, ease: "power2.out" },
+            0.4,
+          )
 
         return () => tl.kill()
       })
@@ -69,30 +135,64 @@ export function Team() {
               className="mt-7 text-[2.2rem] text-navy sm:text-[2.9rem]"
             />
           </div>
-          <p data-reveal className="max-w-sm text-[12.5px] leading-[1.9] font-light text-navy/55">
+          <p data-reveal className="max-w-sm text-[16px] leading-[1.75] font-normal text-navy/70">
             {team.body}
           </p>
         </div>
 
-        <div className="mt-14 grid gap-10 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:gap-14">
-          {/* Portrait */}
-          <figure data-reveal className="relative self-start overflow-hidden bg-mist">
-            <img
-              key={active.photo}
-              ref={portrait}
-              src={active.photo}
-              alt={active.name}
-              className="aspect-3/4 w-full object-cover object-top"
-              loading="lazy"
-            />
+        <div
+          className="mt-14 grid gap-10 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:gap-14"
+          onPointerEnter={(e) => e.pointerType === "mouse" && setHovering(true)}
+          onPointerLeave={(e) => e.pointerType === "mouse" && setHovering(false)}
+          onFocus={(e) => setKeyboardFocus(e.target.matches(":focus-visible"))}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget)) setKeyboardFocus(false)
+          }}
+        >
+          {/* Portrait — stays in view on desktop while the roster scrolls past */}
+          <figure data-reveal className="relative self-start overflow-hidden bg-mist lg:sticky lg:top-28">
+            <div className="relative aspect-3/4 w-full">
+              {previous && (
+                <img
+                  key={`previous-${previous.id}`}
+                  ref={previousPortrait}
+                  src={previous.photo}
+                  alt=""
+                  aria-hidden
+                  className="absolute inset-0 size-full object-cover object-top"
+                />
+              )}
+              <img
+                key={active.id}
+                ref={portrait}
+                src={active.photo}
+                alt={active.name}
+                className="absolute inset-0 size-full object-cover object-top"
+                loading="lazy"
+              />
+            </div>
             <figcaption className="absolute inset-x-0 bottom-0 bg-navy/95 px-6 py-5 backdrop-blur-xs">
-              <span className="eyebrow text-white/50">{active.role}</span>
-              <p className="font-display mt-2 text-[1.3rem] leading-tight text-white">
-                {active.name}
-              </p>
-              <p className="mt-1 text-[11px] font-light tracking-wide text-white/50">
-                {active.degree}
-              </p>
+              {/* Time until the next lawyer; reaching the end shows the next one. */}
+              <span aria-hidden className="absolute inset-x-0 top-0 h-0.5 bg-white/15">
+                <span
+                  key={active.id}
+                  className="block h-full origin-left bg-white/70"
+                  style={{
+                    animation: `team-progress ${STEP_SECONDS}s linear forwards`,
+                    animationPlayState: running ? "running" : "paused",
+                  }}
+                  onAnimationEnd={showNext}
+                />
+              </span>
+              <div ref={caption}>
+                <span className="eyebrow text-white/65">{active.role}</span>
+                <p className="font-display mt-2 text-[1.3rem] leading-tight text-white">
+                  {active.name}
+                </p>
+                <p className="mt-1 text-[13px] font-normal tracking-wide text-white/65">
+                  {active.degree}
+                </p>
+              </div>
             </figcaption>
           </figure>
 
@@ -100,7 +200,7 @@ export function Team() {
           <div>
             {team.groups.map((group) => (
               <div key={group.label} data-reveal className="mb-7 last:mb-0">
-                <span className="eyebrow text-navy/40">{group.label}</span>
+                <span className="eyebrow text-navy/70">{group.label}</span>
                 <ul className="mt-3">
                   {group.members.map((member) => {
                     const isActive = member.id === active.id
@@ -108,33 +208,37 @@ export function Team() {
                       <li key={member.id} className="border-t border-navy/10">
                         <button
                           type="button"
-                          onClick={() => setActiveId(member.id)}
+                          onClick={() => select(member.id)}
                           aria-pressed={isActive}
                           className={cn(
-                            "group flex w-full items-baseline justify-between gap-4 py-4 text-left transition-colors",
-                            isActive ? "pl-4" : "hover:pl-2",
+                            "group relative flex w-full items-baseline justify-between gap-4 py-4 pr-4 text-left transition-all duration-500 ease-out",
+                            // Selected row: tinted background, blue bar, bolder name.
+                            isActive ? "bg-mist pl-5" : "pl-0 hover:bg-mist/60 hover:pl-3",
                           )}
                         >
-                          <span className="flex items-baseline gap-3">
-                            <span
-                              aria-hidden
-                              className={cn(
-                                "absolute -ml-4 h-5 w-px bg-blue transition-opacity",
-                                isActive ? "opacity-100" : "opacity-0",
-                              )}
-                            />
-                            <span
-                              className={cn(
-                                "font-display text-[1.15rem] transition-colors",
-                                isActive
-                                  ? "text-navy"
-                                  : "text-navy/60 group-hover:text-navy",
-                              )}
-                            >
-                              {member.name}
-                            </span>
+                          <span
+                            aria-hidden
+                            className={cn(
+                              "absolute inset-y-0 left-0 w-[3px] origin-center bg-blue transition-transform duration-500",
+                              isActive ? "scale-y-100" : "scale-y-0",
+                            )}
+                          />
+                          <span
+                            className={cn(
+                              "font-display text-[1.15rem] transition-colors duration-500",
+                              isActive
+                                ? "font-semibold text-navy"
+                                : "text-navy/70 group-hover:text-navy",
+                            )}
+                          >
+                            {member.name}
                           </span>
-                          <span className="shrink-0 text-[10.5px] font-light tracking-wide text-navy/35">
+                          <span
+                            className={cn(
+                              "shrink-0 text-[13px] tracking-wide transition-colors duration-500",
+                              isActive ? "font-medium text-blue" : "font-normal text-navy/70",
+                            )}
+                          >
                             {member.degree}
                           </span>
                         </button>
@@ -151,15 +255,19 @@ export function Team() {
               data-reveal
               className="mt-8 border-l-2 border-blue bg-mist p-7"
             >
-              <span className="eyebrow text-navy/40">Profile</span>
-              <p className="mt-4 text-[12.5px] font-medium text-navy">
+              <span className="eyebrow text-navy/70">Profile</span>
+              <p className="mt-4 text-[14.5px] font-medium text-navy">
                 {active.focus}
               </p>
-              <p className="mt-3 max-w-2xl text-[12.5px] leading-[1.9] font-light text-navy/60">
+              <p className="mt-3 max-w-2xl text-[15px] leading-[1.8] font-normal text-navy/70">
                 {active.bio[0]}
               </p>
 
-              <ProfileDialog member={active} />
+              <ProfileDialog
+                member={active}
+                open={dialogOpen}
+                onOpenChange={setDialogOpen}
+              />
             </div>
           </div>
         </div>
@@ -168,13 +276,13 @@ export function Team() {
   )
 }
 
-function ProfileDialog({ member }) {
+function ProfileDialog({ member, open, onOpenChange }) {
   return (
-    <Dialog>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
         <Button
           variant="outline"
-          className="mt-6 h-10 rounded-none border-navy/20 bg-transparent px-5 text-[11.5px] font-medium tracking-wide text-navy transition-transform hover:-translate-y-0.5 hover:bg-navy hover:text-white"
+          className="mt-6 h-10 rounded-none border-navy/20 bg-transparent px-5 text-[13px] font-medium tracking-wide text-navy transition-transform hover:-translate-y-0.5 hover:bg-navy hover:text-white"
         >
           Read full profile
         </Button>
@@ -187,7 +295,7 @@ function ProfileDialog({ member }) {
         <DialogClose asChild>
           <button
             type="button"
-            className="absolute top-5 right-5 z-10 flex size-9 items-center justify-center border border-navy/15 bg-white/90 text-navy/60 backdrop-blur-xs transition-colors hover:bg-mist hover:text-navy"
+            className="absolute top-5 right-5 z-10 flex size-9 items-center justify-center border border-navy/15 bg-white/90 text-navy/70 backdrop-blur-xs transition-colors hover:bg-mist hover:text-navy"
           >
             <X className="size-4" strokeWidth={1.5} />
             <span className="sr-only">Close</span>
@@ -212,7 +320,7 @@ function ProfileDialog({ member }) {
             <DialogTitle className="font-display mt-3 pr-12 text-[1.7rem] leading-tight font-medium tracking-[-0.015em] text-navy sm:text-[2rem]">
               {member.name}
             </DialogTitle>
-            <p className="mt-1.5 text-[13px] font-light text-navy/55">
+            <p className="mt-1.5 text-[14px] font-normal text-navy/70">
               {member.degree}
             </p>
 
@@ -222,25 +330,28 @@ function ProfileDialog({ member }) {
             </dl>
 
             <div className="mt-7 space-y-4 border-t border-navy/12 pt-7">
-              <DialogDescription className="text-[13px] leading-[1.95] font-light text-navy/70">
+              <DialogDescription className="text-[15px] leading-[1.85] font-normal text-navy/70">
                 {member.bio[0]}
               </DialogDescription>
               {member.bio.slice(1).map((paragraph, i) => (
                 <p
                   key={i}
-                  className="text-[13px] leading-[1.95] font-light text-navy/70"
+                  className="text-[15px] leading-[1.85] font-normal text-navy/70"
                 >
                   {paragraph}
                 </p>
               ))}
             </div>
 
-            <Button
-              asChild
-              className="mt-8 h-11 rounded-none bg-blue px-6 text-[12px] font-medium tracking-wide text-white transition-transform hover:-translate-y-0.5 hover:bg-blue-600"
-            >
-              <a href="#contact">Book a consultation</a>
-            </Button>
+            {/* Closes the profile, then the page glides down to the form. */}
+            <DialogClose asChild>
+              <Button
+                asChild
+                className="mt-8 h-11 rounded-none bg-blue px-6 text-[13.5px] font-medium tracking-wide text-white transition-transform hover:-translate-y-0.5 hover:bg-blue-600"
+              >
+                <a href="#contact">Book a consultation</a>
+              </Button>
+            </DialogClose>
           </div>
         </div>
       </DialogContent>
@@ -251,8 +362,8 @@ function ProfileDialog({ member }) {
 function Detail({ label, value }) {
   return (
     <div className="grid gap-1 border-t border-navy/12 py-4 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-4">
-      <dt className="eyebrow pt-1 text-navy/45">{label}</dt>
-      <dd className="text-[13px] leading-[1.7] font-light text-navy/80">
+      <dt className="eyebrow pt-1 text-navy/70">{label}</dt>
+      <dd className="text-[14.5px] leading-[1.7] font-normal text-navy/80">
         {value}
       </dd>
     </div>

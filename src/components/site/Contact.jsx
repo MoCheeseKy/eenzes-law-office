@@ -1,4 +1,5 @@
 import { useRef, useState } from "react"
+import { MessageCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -28,35 +29,44 @@ const details = [
 ]
 
 const fieldClass =
-  "h-11 rounded-none border-navy/15 bg-white text-[13px] text-navy shadow-none placeholder:text-navy/30 focus-visible:border-blue focus-visible:ring-blue/20"
+  "h-11 rounded-none border-navy/15 bg-white text-[16px] text-navy shadow-none placeholder:text-navy/50 focus-visible:border-blue focus-visible:ring-blue/20"
 
 export function Contact() {
   const scope = useRef(null)
   const [concern, setConcern] = useState("")
+  // wa.me link of the last request, so the visitor can reopen it.
+  const [waLink, setWaLink] = useState("")
 
   useReveal(scope)
 
   /**
-   * No backend yet — the form composes a pre-filled e-mail to the firm.
-   * Swap this for an API call once an endpoint exists.
+   * No backend — the form turns the request into a WhatsApp message to the
+   * office. Nothing is sent until the visitor presses Send in WhatsApp.
    */
   function handleSubmit(event) {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
-    const body = [
-      `Full name: ${data.get("name") || "-"}`,
-      `Company: ${data.get("company") || "-"}`,
-      `E-mail: ${data.get("email") || "-"}`,
-      `Phone / WhatsApp: ${data.get("phone") || "-"}`,
-      `Area of concern: ${concern || "-"}`,
+    const value = (key) => String(data.get(key) || "").trim()
+
+    const lines = [
+      "Hello Eenzes Law Office, I would like to request a consultation.",
+      "",
+      `Name: ${value("name")}`,
+      value("company") ? `Company: ${value("company")}` : null,
+      value("email") ? `E-mail: ${value("email")}` : null,
+      value("phone") ? `Phone: ${value("phone")}` : null,
+      concern ? `Area of concern: ${concern}` : null,
       "",
       "Brief:",
-      data.get("brief") || "-",
-    ].join("\n")
+      value("brief"),
+    ].filter((line) => line !== null)
 
-    window.location.href = `mailto:${firm.email}?subject=${encodeURIComponent(
-      "Consultation request — " + (data.get("name") || "website"),
-    )}&body=${encodeURIComponent(body)}`
+    const url = `${firm.whatsappUrl}?text=${encodeURIComponent(lines.join("\n"))}`
+    setWaLink(url)
+
+    const tab = window.open(url, "_blank")
+    if (tab) tab.opener = null
+    else window.location.href = url // pop-up blocked: open in this tab
   }
 
   return (
@@ -82,8 +92,8 @@ export function Contact() {
                 data-reveal
                 className="border-t border-white/12 py-6"
               >
-                <dt className="eyebrow text-white/40">{detail.label}</dt>
-                <dd className="mt-3 text-[13px] leading-relaxed font-light text-white/80">
+                <dt className="eyebrow text-white/65">{detail.label}</dt>
+                <dd className="mt-3 text-[15px] leading-relaxed font-normal text-white/80">
                   {detail.href ? (
                     <a
                       href={detail.href}
@@ -107,7 +117,7 @@ export function Contact() {
           <h2 className="font-display text-[1.6rem] text-navy">
             {contact.form.title}
           </h2>
-          <p className="mt-2 text-[12px] font-light text-navy/50">
+          <p className="mt-2 text-[14px] font-normal text-navy/70">
             {contact.form.subtitle}
           </p>
 
@@ -133,17 +143,16 @@ export function Contact() {
             </div>
 
             <div className="grid gap-5 sm:grid-cols-2">
-              <Field id="email" label="E-mail">
+              <Field id="email" label="E-mail (optional)">
                 <Input
                   id="email"
                   name="email"
                   type="email"
-                  required
                   placeholder="name@company.com"
                   className={fieldClass}
                 />
               </Field>
-              <Field id="phone" label="Phone / WhatsApp">
+              <Field id="phone" label="Phone (optional)">
                 <Input
                   id="phone"
                   name="phone"
@@ -158,13 +167,13 @@ export function Contact() {
               <Select value={concern} onValueChange={setConcern}>
                 <SelectTrigger
                   id="concern"
-                  className="h-11! w-full rounded-none border-navy/15 bg-white text-[13px] text-navy shadow-none data-[placeholder]:text-navy/30"
+                  className="h-11! w-full rounded-none border-navy/15 bg-white text-[16px] text-navy shadow-none data-[placeholder]:text-navy/50"
                 >
                   <SelectValue placeholder="Select an area" />
                 </SelectTrigger>
                 <SelectContent className="rounded-none">
                   {contact.concerns.map((item) => (
-                    <SelectItem key={item} value={item} className="rounded-none text-[13px]">
+                    <SelectItem key={item} value={item} className="rounded-none text-[15px]">
                       {item}
                     </SelectItem>
                   ))}
@@ -176,18 +185,36 @@ export function Contact() {
               <Textarea
                 id="brief"
                 name="brief"
+                required
                 rows={4}
                 placeholder="What happened, and what outcome are you looking for?"
-                className="min-h-28 rounded-none border-navy/15 bg-white text-[13px] text-navy shadow-none placeholder:text-navy/30 focus-visible:border-blue focus-visible:ring-blue/20"
+                className="min-h-28 rounded-none border-navy/15 bg-white text-[16px] text-navy shadow-none placeholder:text-navy/50 focus-visible:border-blue focus-visible:ring-blue/20"
               />
             </Field>
 
             <Button
               type="submit"
-              className="h-12 w-full rounded-none bg-blue text-[12.5px] font-medium tracking-wide text-white transition-transform hover:-translate-y-0.5 hover:bg-blue-600"
+              className="h-12 w-full rounded-none bg-blue text-[13.5px] font-medium tracking-wide text-white transition-transform hover:-translate-y-0.5 hover:bg-blue-600"
             >
+              <MessageCircle className="mr-2 size-4" strokeWidth={1.5} />
               {contact.form.submit}
             </Button>
+
+            <p role="status" aria-live="polite" className="text-[14px] leading-relaxed text-navy/70">
+              {waLink && (
+                <>
+                  {contact.form.opened}{" "}
+                  <a
+                    href={waLink}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-medium text-blue underline underline-offset-4"
+                  >
+                    {contact.form.reopen}
+                  </a>
+                </>
+              )}
+            </p>
           </form>
         </div>
       </div>
@@ -200,7 +227,7 @@ function Field({ id, label, children }) {
     <div className="space-y-2">
       <Label
         htmlFor={id}
-        className="text-[11px] font-medium tracking-wide text-navy/60"
+        className="text-[13px] font-medium tracking-wide text-navy/70"
       >
         {label}
       </Label>

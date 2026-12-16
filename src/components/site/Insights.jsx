@@ -61,13 +61,13 @@ export function Insights() {
                     {tag}
                   </span>
                 ))}
-                <span className="eyebrow text-white/45">{featured.date}</span>
+                <span className="eyebrow text-white/65">{featured.date}</span>
               </div>
 
               <h3 className="font-display mt-5 max-w-md text-[1.5rem] leading-snug text-white">
                 {featured.title}
               </h3>
-              <p className="mt-3 text-[12.5px] font-light text-white/55">
+              <p className="mt-3 text-[12.5px] font-normal text-white/65">
                 {featured.summary}
               </p>
             </div>
@@ -88,17 +88,17 @@ export function Insights() {
                   <div>
                     <div className="flex items-center gap-3">
                       <span className="eyebrow text-blue">{item.category}</span>
-                      <span className="eyebrow text-navy/35">{item.date}</span>
+                      <span className="eyebrow text-navy/70">{item.date}</span>
                     </div>
                     <h3 className="font-display mt-3 text-[1.25rem] leading-snug text-navy transition-colors group-hover:text-blue">
                       {item.title}
                     </h3>
-                    <p className="mt-2 text-[12.5px] font-light text-navy/50">
+                    <p className="mt-2 text-[12.5px] font-normal text-navy/70">
                       {item.summary}
                     </p>
                   </div>
                   <ArrowUpRight
-                    className="mt-1 size-4 shrink-0 text-navy/25 transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-blue"
+                    className="mt-1 size-4 shrink-0 text-navy/70 transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-blue"
                     strokeWidth={1.5}
                   />
                 </a>

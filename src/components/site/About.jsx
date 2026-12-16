@@ -3,7 +3,7 @@ import { ArrowRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Display, Eyebrow } from "@/components/site/primitives"
 import { useParallax, useReveal } from "@/lib/motion"
-import { about } from "@/lib/site-content"
+import { about, firm } from "@/lib/site-content"
 
 export function About() {
   const scope = useRef(null)
@@ -25,7 +25,7 @@ export function About() {
             />
           </div>
           <figure data-reveal className="relative -mt-24 ml-10 bg-blue p-7 text-white sm:absolute sm:right-0 sm:bottom-0 sm:mt-0 sm:ml-0 sm:max-w-[16.5rem]">
-            <blockquote className="font-display text-[15px] leading-snug italic">
+            <blockquote className="font-display text-[17px] leading-snug italic">
               “{about.pullQuote}”
             </blockquote>
             <figcaption className="mt-5">
@@ -47,7 +47,7 @@ export function About() {
             className="mt-7 text-[2rem] text-navy sm:text-[2.4rem]"
           />
 
-          <p data-reveal className="mt-6 max-w-xl text-[13.5px] leading-[1.9] font-light text-navy/65">
+          <p data-reveal className="mt-6 max-w-xl text-[16px] leading-[1.75] font-normal text-navy/70">
             {about.body}
           </p>
 
@@ -58,14 +58,14 @@ export function About() {
                 data-reveal
                 className="flex gap-6 border-t border-navy/10 py-5"
               >
-                <span className="font-display pt-0.5 text-[13px] text-blue-400">
+                <span className="font-display pt-0.5 text-[15px] text-blue">
                   {item.index}
                 </span>
                 <div>
-                  <h3 className="text-[13.5px] font-medium text-navy">
+                  <h3 className="text-[16px] font-medium text-navy">
                     {item.title}
                   </h3>
-                  <p className="mt-1.5 text-[12.5px] font-light text-navy/55">
+                  <p className="mt-1.5 text-[14.5px] leading-relaxed font-normal text-navy/70">
                     {item.body}
                   </p>
                 </div>
@@ -76,9 +76,13 @@ export function About() {
           <Button
             asChild
             data-reveal
-            className="group mt-9 h-12 rounded-none bg-navy px-6 text-[12.5px] font-medium tracking-wide text-white transition-transform hover:-translate-y-0.5 hover:bg-navy-700"
+            className="group mt-9 h-12 rounded-none bg-navy px-6 text-[13.5px] font-medium tracking-wide text-white transition-transform hover:-translate-y-0.5 hover:bg-navy-700"
           >
-            <a href="#contact">
+            <a
+              href={`${firm.whatsappUrl}?text=${encodeURIComponent(about.ctaMessage)}`}
+              target="_blank"
+              rel="noreferrer"
+            >
               {about.cta}
               <ArrowRight className="ml-6 size-3.5 transition-transform group-hover:translate-x-1" />
             </a>

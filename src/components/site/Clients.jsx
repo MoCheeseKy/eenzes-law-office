@@ -50,7 +50,7 @@ export function Clients() {
                 className="mt-1 size-3 shrink-0 text-blue-400"
                 strokeWidth={2}
               />
-              <span className="font-display text-[14.5px] leading-snug text-navy">
+              <span className="font-display text-[16px] leading-snug text-navy">
                 {name}
               </span>
             </li>

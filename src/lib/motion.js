@@ -1,9 +1,11 @@
 import { useGSAP } from "@gsap/react"
 import gsap from "gsap"
+import { ScrollToPlugin } from "gsap/ScrollToPlugin"
 import { ScrollTrigger } from "gsap/ScrollTrigger"
 import { SplitText } from "gsap/SplitText"
+import { useEffect } from "react"
 
-gsap.registerPlugin(useGSAP, ScrollTrigger, SplitText)
+gsap.registerPlugin(useGSAP, ScrollTrigger, ScrollToPlugin, SplitText)
 
 export { gsap, ScrollTrigger, SplitText, useGSAP }
 
@@ -13,8 +15,15 @@ export const EASE = "power3.out"
 export const MOTION_OK = "(prefers-reduced-motion: no-preference)"
 
 /**
+ * "Reduce motion" is on (Windows turns it on when animation effects are off).
+ * Those visitors still get soft opacity fades, just nothing that moves or scales.
+ */
+export const MOTION_REDUCED = "(prefers-reduced-motion: reduce)"
+
+/**
  * Fades + lifts every `[data-reveal]` inside `scope` as it scrolls into view.
  * Elements are batched, so items that enter together animate as one stagger.
+ * With reduced motion the lift is dropped and only the fade remains.
  */
 export function useReveal(
   scope,
@@ -30,11 +39,12 @@ export function useReveal(
     () => {
       const mm = gsap.matchMedia()
 
-      mm.add(MOTION_OK, () => {
+      mm.add({ full: MOTION_OK, reduced: MOTION_REDUCED }, (context) => {
         const items = gsap.utils.toArray(selector, scope.current)
         if (!items.length) return
 
-        gsap.set(items, { opacity: 0, y })
+        const lift = context.conditions.full ? y : 0
+        gsap.set(items, { opacity: 0, y: lift })
 
         const triggers = ScrollTrigger.batch(items, {
           start,
@@ -43,8 +53,8 @@ export function useReveal(
             gsap.to(batch, {
               opacity: 1,
               y: 0,
-              duration,
-              ease: EASE,
+              duration: lift ? duration : 0.8,
+              ease: lift ? EASE : "power1.out",
               stagger,
               overwrite: true,
             }),
@@ -114,4 +124,78 @@ export function countUp(element, { duration = 1.6, delay = 0 } = {}) {
       element.textContent = String(Math.round(counter.value)).padStart(pad, "0")
     },
   })
+}
+
+/**
+ * Animates every in-page link (`href="#section"`) to its section instead of
+ * jumping, leaving room for the sticky header. If a dialog or the mobile menu
+ * is closing, it waits until the page can scroll again before moving.
+ */
+export function useAnchorScroll() {
+  useEffect(() => {
+    const reduced = window.matchMedia(MOTION_REDUCED)
+    const headerHeight = () => document.querySelector("header")?.offsetHeight ?? 0
+    const scrollLocked = () =>
+      document.body.hasAttribute("data-scroll-locked") ||
+      getComputedStyle(document.body).overflow === "hidden"
+
+    const scrollToSection = (section, animate) => {
+      const y =
+        section.id === "top"
+          ? 0
+          : section.getBoundingClientRect().top + window.scrollY - headerHeight()
+      gsap.to(window, {
+        scrollTo: { y, autoKill: true },
+        duration: animate ? (reduced.matches ? 0.8 : 1.1) : 0,
+        ease: reduced.matches ? "power1.inOut" : "power3.inOut",
+        overwrite: true,
+        onComplete: () => {
+          // Move keyboard focus along without a second jump.
+          if (!section.hasAttribute("tabindex")) section.setAttribute("tabindex", "-1")
+          section.focus({ preventScroll: true })
+        },
+      })
+    }
+
+    const onClick = (event) => {
+      if (event.defaultPrevented || event.button !== 0) return
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+      const link = event.target.closest?.('a[href^="#"]')
+      const id = link?.getAttribute("href").slice(1)
+      const section = id && document.getElementById(id)
+      if (!section) return
+
+      event.preventDefault()
+      history.pushState(null, "", `#${id}`)
+
+      const started = performance.now()
+      const whenUnlocked = () => {
+        if (scrollLocked() && performance.now() - started < 1200) {
+          requestAnimationFrame(whenUnlocked)
+        } else {
+          scrollToSection(section, true)
+        }
+      }
+      whenUnlocked()
+    }
+
+    // Opening the site from a link such as /#contact: correct the position once
+    // images and fonts have settled, since the browser's first jump happens early.
+    const fixInitialHash = () => {
+      const section = location.hash && document.getElementById(location.hash.slice(1))
+      const [nav] = performance.getEntriesByType("navigation")
+      if (section && nav?.type !== "reload" && nav?.type !== "back_forward") {
+        scrollToSection(section, false)
+      }
+    }
+
+    document.addEventListener("click", onClick)
+    if (document.readyState === "complete") fixInitialHash()
+    else window.addEventListener("load", fixInitialHash, { once: true })
+
+    return () => {
+      document.removeEventListener("click", onClick)
+      window.removeEventListener("load", fixInitialHash)
+    }
+  }, [])
 }

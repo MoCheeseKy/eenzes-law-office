@@ -10,7 +10,7 @@ export function Footer() {
   useReveal(scope, { y: 20, stagger: 0.07 })
 
   return (
-    <footer ref={scope} className="bg-navy-deep text-white/60">
+    <footer ref={scope} className="bg-navy-deep text-white/65">
       <div className="container-page grid gap-12 py-16 lg:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))] lg:gap-10 lg:py-20">
         <div data-reveal>
           <img
@@ -19,7 +19,7 @@ export function Footer() {
             className="h-11 w-auto"
             loading="lazy"
           />
-          <p className="mt-6 max-w-xs text-[12px] leading-[1.9] font-light">
+          <p className="mt-6 max-w-xs text-[14px] leading-[1.9] font-normal">
             {firm.tagline}
           </p>
         </div>
@@ -32,7 +32,7 @@ export function Footer() {
                 <li key={link.label}>
                   <a
                     href={link.href}
-                    className="text-[12.5px] font-light transition-colors hover:text-white"
+                    className="text-[14px] font-normal transition-colors hover:text-white"
                   >
                     {link.label}
                   </a>
@@ -44,7 +44,7 @@ export function Footer() {
 
         <div data-reveal>
           <h2 className="eyebrow text-white/80">Contact</h2>
-          <ul className="mt-5 space-y-3 text-[12.5px] font-light">
+          <ul className="mt-5 space-y-3 text-[14px] font-normal">
             <li>{firm.address.short}</li>
             <li>
               <a
@@ -69,7 +69,7 @@ export function Footer() {
       </div>
 
       <div className="border-t border-white/10">
-        <div className="container-page flex flex-col items-start justify-between gap-4 py-6 text-[11px] font-light sm:flex-row sm:items-center">
+        <div className="container-page flex flex-col items-start justify-between gap-4 py-6 text-[12.5px] font-normal sm:flex-row sm:items-center">
           <p>
             © {year} {firm.name}. {footer.legal}
           </p>
