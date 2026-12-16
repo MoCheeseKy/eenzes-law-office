@@ -40,7 +40,8 @@ Add `-- --host` to `npm run dev` to open it from a phone on the same Wi-Fi.
 
 ## Before going live
 
-1. In `index.html`, replace `https://eenzes-law-office.pages.dev` with the real domain.
+1. Live domain: **eenzeslaw.com** (registered at Rumahweb, renews every December).
+   If it ever changes, update the `og:` and `canonical` tags in `index.html`.
 2. Deploy `dist/` (for example Cloudflare Pages: build command `npm run build`,
    output folder `dist`).
 3. Share the link in WhatsApp once to check the preview card shows.
